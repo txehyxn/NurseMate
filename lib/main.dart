@@ -48,6 +48,7 @@ class NurseMateApp extends StatefulWidget {
     this.preferences,
     this.themeManager,
     this.initiallyResettingPassword = false,
+    this.accessCode = AppAccessConfig.accessCode,
   });
 
   /// 기존 화면을 독립적으로 검사할 때만 사용하는 초기 상태입니다.
@@ -55,6 +56,10 @@ class NurseMateApp extends StatefulWidget {
   final SharedPreferences? preferences;
   final ThemeManager? themeManager;
   final bool initiallyResettingPassword;
+
+  /// 앱 잠금 비밀번호입니다. 기본값은 빌드 시 주입된 [AppAccessConfig.accessCode]이며,
+  /// 비어 있으면 잠금 화면을 표시하지 않습니다.
+  final String accessCode;
 
   @override
   State<NurseMateApp> createState() => _NurseMateAppState();
@@ -115,6 +120,7 @@ class _NurseMateAppState extends State<NurseMateApp> {
 
   @override
   Widget build(BuildContext context) {
+    final isLockEnabled = AppAccessConfig.isLockEnabledFor(widget.accessCode);
     return AnimatedBuilder(
       animation: _themeManager,
       builder: (context, _) => MaterialApp(
@@ -130,13 +136,16 @@ class _NurseMateAppState extends State<NurseMateApp> {
                 authService: _authService,
                 onCompleted: () => setState(() => _isResettingPassword = false),
               )
-            : _isUnlocked
+            : !isLockEnabled || _isUnlocked
             ? MainMenuScreen(
                 key: ValueKey(_currentUser?.id ?? 'guest'),
                 authService: _authService,
                 themeManager: _themeManager,
               )
-            : AppLockScreen(onUnlocked: _unlock),
+            : AppLockScreen(
+                onUnlocked: _unlock,
+                accessCode: widget.accessCode,
+              ),
       ),
     );
   }

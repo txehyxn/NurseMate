@@ -3,9 +3,16 @@ import 'package:flutter/material.dart';
 import '../config/app_access_config.dart';
 
 class AppLockScreen extends StatefulWidget {
-  const AppLockScreen({super.key, required this.onUnlocked});
+  const AppLockScreen({
+    super.key,
+    required this.onUnlocked,
+    this.accessCode = AppAccessConfig.accessCode,
+  });
 
   final Future<void> Function() onUnlocked;
+
+  /// 잠금 비밀번호. 기본값은 빌드 시 주입된 [AppAccessConfig.accessCode]입니다.
+  final String accessCode;
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -29,7 +36,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Future<void> _unlock() async {
     if (_isUnlocking) return;
 
-    if (_passwordController.text == nurseMateAccessPassword) {
+    if (AppAccessConfig.matches(
+      _passwordController.text,
+      code: widget.accessCode,
+    )) {
       setState(() {
         _isUnlocking = true;
         _errorMessage = null;
