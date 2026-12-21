@@ -4,17 +4,23 @@ import 'package:nursemate/config/app_access_config.dart';
 import 'package:nursemate/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const String testAccessCode = 'test-access-code';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    String accessCode = testAccessCode,
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       NurseMateApp(
         initiallyUnlocked: preferences.getBool(nurseMateUnlockedKey) ?? false,
         preferences: preferences,
+        accessCode: accessCode,
       ),
     );
   }
@@ -46,7 +52,7 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('passwordField')),
-      'gPdnjs0518.',
+      testAccessCode,
     );
     await tester.tap(find.byKey(const Key('unlockButton')));
     await tester.pumpAndSettle();
@@ -62,7 +68,7 @@ void main() {
     await pumpApp(tester);
     await tester.enterText(
       find.byKey(const Key('passwordField')),
-      'gPdnjs0518.',
+      testAccessCode,
     );
     await tester.tap(find.byKey(const Key('unlockButton')));
     await tester.pumpAndSettle();
@@ -86,5 +92,21 @@ void main() {
 
     expect(find.byKey(const Key('passwordField')), findsOneWidget);
     expect(find.byKey(const Key('calculateButton')), findsNothing);
+  });
+
+  testWidgets('잠금 비밀번호가 주입되지 않은 빌드는 잠금 화면 없이 연다', (
+    tester,
+  ) async {
+    await pumpApp(tester, accessCode: '');
+
+    expect(find.byKey(const Key('passwordField')), findsNothing);
+    expect(find.byKey(const Key('infusionCalculatorMenu')), findsOneWidget);
+  });
+
+  testWidgets('플레이스홀더 잠금 비밀번호도 잠금을 활성화하지 않는다', (tester) async {
+    await pumpApp(tester, accessCode: 'YOUR_ACCESS_CODE');
+
+    expect(find.byKey(const Key('passwordField')), findsNothing);
+    expect(find.byKey(const Key('infusionCalculatorMenu')), findsOneWidget);
   });
 }
